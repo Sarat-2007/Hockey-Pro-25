@@ -1,0 +1,111 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    // Collection: tournaments
+    // Fields: name (string), division (string), status (string)
+    //
+    // Collection: teams
+    // Fields: name (string), tournamentId (string), group (string), goalsScored (number)
+    //
+    // Collection: players
+    // Fields: name (string), teamId (string), number (number), isGK (bool)
+    //
+    // Collection: matches
+    // Fields: tournamentId (string), team1Id (string), team2Id (string), score1 (number), score2 (number), status (string), clock (number), half (number), isPaused (bool), type (string)
+    //
+    // Collection: events
+    // Fields: matchId (string), type (string), playerId (string), teamId (string), matchTime (number), metadata (map)
+    //
+    // Collection: users
+    // Fields: email (string), role (string)
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+        (request.auth.token.email == "saratchandranallabati@gmail.com" && request.auth.token.email_verified == true)
+      );
+    }
+
+    function isViewer() {
+      return isAuthenticated();
+    }
+
+    // Validation Helpers
+    function isValidTournament(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.division in ['Boys', 'Girls'] &&
+             data.status in ['upcoming', 'active', 'completed'];
+    }
+
+    function isValidTeam(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.tournamentId is string &&
+             data.group in ['A', 'B', 'None'];
+    }
+
+    function isValidPlayer(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.teamId is string &&
+             data.number is number;
+    }
+
+    function isValidMatch(data) {
+      return data.tournamentId is string &&
+             data.team1Id is string &&
+             data.team2Id is string &&
+             data.status in ['scheduled', 'live', 'finished'] &&
+             data.clock is number &&
+             data.half is number &&
+             data.isPaused is bool;
+    }
+
+    function isValidEvent(data) {
+      return data.matchId is string &&
+             data.type in ['goal', 'assist', 'card_green', 'card_yellow', 'card_red', 'sub_in', 'sub_out'] &&
+             data.playerId is string &&
+             data.teamId is string &&
+             data.matchTime is number;
+    }
+
+    // Rules
+    match /tournaments/{tournamentId} {
+      allow read: if isViewer();
+      allow write: if isAdmin() && isValidTournament(request.resource.data);
+    }
+
+    match /teams/{teamId} {
+      allow read: if isViewer();
+      allow write: if isAdmin() && isValidTeam(request.resource.data);
+    }
+
+    match /players/{playerId} {
+      allow read: if isViewer();
+      allow write: if isAdmin() && isValidPlayer(request.resource.data);
+    }
+
+    match /matches/{matchId} {
+      allow read: if isViewer();
+      allow write: if isAdmin() && isValidMatch(request.resource.data);
+    }
+
+    match /events/{eventId} {
+      allow read: if isViewer();
+      allow write: if isAdmin() && isValidEvent(request.resource.data);
+    }
+
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && (request.resource.data.role == 'viewer' || isAdmin());
+      allow update: if isAdmin();
+    }
+  }
+}

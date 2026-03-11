@@ -1,0 +1,107 @@
+{
+  "entities": {
+    "Tournament": {
+      "title": "Tournament",
+      "description": "Represents a tournament division (Boys/Girls).",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "division": { "type": "string", "enum": ["Boys", "Girls"] },
+        "status": { "type": "string", "enum": ["upcoming", "active", "completed"] }
+      },
+      "required": ["name", "division", "status"]
+    },
+    "Team": {
+      "title": "Team",
+      "description": "A team participating in a tournament.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "tournamentId": { "type": "string" },
+        "group": { "type": "string", "enum": ["A", "B", "None"] },
+        "goalsScored": { "type": "number" }
+      },
+      "required": ["name", "tournamentId"]
+    },
+    "Player": {
+      "title": "Player",
+      "description": "A player belonging to a team.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "teamId": { "type": "string" },
+        "number": { "type": "number" },
+        "isGK": { "type": "boolean" }
+      },
+      "required": ["name", "teamId"]
+    },
+    "Match": {
+      "title": "Match",
+      "description": "A single match in the tournament.",
+      "type": "object",
+      "properties": {
+        "tournamentId": { "type": "string" },
+        "team1Id": { "type": "string" },
+        "team2Id": { "type": "string" },
+        "score1": { "type": "number" },
+        "score2": { "type": "number" },
+        "status": { "type": "string", "enum": ["scheduled", "live", "finished"] },
+        "clock": { "type": "number" },
+        "half": { "type": "number" },
+        "isPaused": { "type": "boolean" },
+        "type": { "type": "string", "enum": ["group", "semi", "final", "shootout"] }
+      },
+      "required": ["tournamentId", "team1Id", "team2Id", "status"]
+    },
+    "Event": {
+      "title": "Event",
+      "description": "A live event logged during a match.",
+      "type": "object",
+      "properties": {
+        "matchId": { "type": "string" },
+        "type": { "type": "string", "enum": ["goal", "assist", "card_green", "card_yellow", "card_red", "sub_in", "sub_out"] },
+        "playerId": { "type": "string" },
+        "teamId": { "type": "string" },
+        "matchTime": { "type": "number" },
+        "metadata": { "type": "object" }
+      },
+      "required": ["matchId", "type", "playerId", "teamId", "matchTime"]
+    },
+    "User": {
+      "title": "User",
+      "description": "Application user with roles.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "viewer"] }
+      },
+      "required": ["email", "role"]
+    }
+  },
+  "firestore": {
+    "/tournaments/{tournamentId}": {
+      "schema": "Tournament",
+      "description": "Tournament documents."
+    },
+    "/teams/{teamId}": {
+      "schema": "Team",
+      "description": "Team documents."
+    },
+    "/players/{playerId}": {
+      "schema": "Player",
+      "description": "Player documents."
+    },
+    "/matches/{matchId}": {
+      "schema": "Match",
+      "description": "Match documents."
+    },
+    "/events/{eventId}": {
+      "schema": "Event",
+      "description": "Match event logs."
+    },
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile and roles."
+    }
+  }
+}

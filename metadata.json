@@ -1,0 +1,5 @@
+{
+  "name": "Hockey Tournament Pro",
+  "description": "A comprehensive field hockey tournament management app with live scoring, player stats, and real-time sync.",
+  "requestFramePermissions": []
+}
